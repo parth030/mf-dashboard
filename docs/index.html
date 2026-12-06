@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indian Mutual Funds — AMC Dashboard</title>
+<style>
+:root{--ink:#1d1d1f;--muted:#6b6b70;--line:#e4e4e8;--soft:#f5f5f7;--pos:#0f7a4f;--neg:#c0392b;--hl:#fff4d6}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',system-ui,-apple-system,Arial,sans-serif;color:var(--ink);font-size:14px;background:#fff}
+header{padding:18px 24px 10px;border-bottom:1px solid var(--line)}
+h1{font-size:24px;margin:0 0 4px;letter-spacing:-.3px}
+h2{font-size:18px;margin:22px 0 8px}
+.muted{color:var(--muted)}.small{font-size:12px}
+.wrap{padding:0 24px 40px;max-width:1400px;margin:0 auto}
+.controls{position:sticky;top:0;z-index:5;background:#fff;padding:10px 24px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+select,input[type=search]{font:inherit;padding:7px 10px;border:1px solid #cfcfd4;border-radius:8px;background:#fff}
+select{min-width:240px}input[type=search]{min-width:260px;flex:1;max-width:420px}
+.seg{display:inline-flex;border:1px solid #cfcfd4;border-radius:8px;overflow:hidden}
+.seg button{font:inherit;border:0;background:#fff;padding:7px 12px;cursor:pointer}
+.seg button.on{background:var(--ink);color:#fff}
+label.ck{display:inline-flex;gap:6px;align-items:center;cursor:pointer;user-select:none}
+.btn{font:inherit;border:1px solid #cfcfd4;background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer}
+.btn:hover,.seg button:hover:not(.on){background:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.chip{border:1.5px solid;border-radius:20px;padding:4px 11px;cursor:pointer;font-size:13px;background:#fff;user-select:none}
+.chip.on{color:#fff}
+.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font-size:24px;line-height:1.15}.kpi span{font-size:12px;color:var(--muted)}
+.bars .bar{display:flex;align-items:center;margin:6px 0;cursor:pointer}
+.bars .lbl{width:190px;font-weight:600}
+.bars .track{flex:1;background:var(--soft);height:22px;border-radius:5px}
+.bars .fill{height:100%;border-radius:5px}
+.bars .num{width:90px;text-align:right;font-weight:700}
+.tree{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.node{border:1.5px solid;border-radius:10px;overflow:hidden}
+.node .hd{color:#fff;padding:7px 12px;font-weight:700;display:flex;justify-content:space-between;cursor:pointer}
+.node ul{list-style:none;margin:0;padding:6px 12px 8px}
+.node li{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dotted #ddd;cursor:pointer}
+.node li:hover{color:#000;text-decoration:underline}.node li:last-child{border:0}
+.node li.on{font-weight:700}
+table{border-collapse:collapse;width:100%}
+th,td{padding:6px 8px;text-align:left;vertical-align:top}
+thead th{background:#2b2b2e;color:#fff;font-weight:600;font-size:12.5px;position:sticky;top:57px;cursor:pointer;white-space:nowrap}
+thead th.r,td.r{text-align:right}
+tbody td{border-bottom:1px solid var(--line)}
+tr.grp td{color:#fff;font-weight:700;font-size:14px;padding:8px 10px}
+tr.sub td{background:#eef0f3;font-weight:700;border-bottom:1px solid #cfd3da}
+td.n{color:#999;width:34px;text-align:right}
+td.num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.pos{color:var(--pos)}.neg{color:var(--neg)}
+.tag{display:inline-block;font-size:11px;border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px;font-weight:600}
+.tag.new{background:#e1f5e9;color:#0f7a4f}.tag.mat{background:#eee;color:#666}
+.amc{font-size:12px;color:var(--muted)}
+.mgr{font-size:12.5px;color:#333;max-width:260px}
+.ov td,.ov th{text-align:center}.ov td:first-child,.ov th:first-child{text-align:left}
+.ov tbody tr{cursor:pointer}.ov tbody tr:hover td{background:var(--hl)}
+.ov .z{color:#ccc}.ov tfoot td{font-weight:700;border-top:2px solid var(--ink);background:var(--soft)}
+.note{background:var(--soft);border-left:3px solid #999;padding:8px 12px;margin:10px 0;font-size:13px;line-height:1.5}
+.nfo{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:8px}
+.nfo div{border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+footer{padding:20px 24px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}
+@media print{
+ @page{size:A4 landscape;margin:10mm}
+ .controls,.noprint{display:none!important}
+ body{font-size:10px}thead th{position:static}
+ thead{display:table-header-group}tr{break-inside:avoid}
+ .node,.kpi{break-inside:avoid}h2{break-after:avoid}
+ .wrap,header{padding-left:0;padding-right:0}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>Indian Mutual Funds — AMC Dashboard</h1>
+ <div class="muted" id="meta">Loading AMFI data…</div>
+</header>
+<div class="controls">
+ <select id="amc" aria-label="AMC"></select>
+ <input type="search" id="q" placeholder="Search any scheme or fund manager…" aria-label="Search">
+ <span class="seg" id="plan"><button data-v="d" class="on">Direct</button><button data-v="r">Regular</button></span>
+ <label class="ck"><input type="checkbox" id="newOnly"> New / NFO only</label>
+ <label class="ck"><input type="checkbox" id="showMat"> Show matured</label>
+ <button class="btn" onclick="window.print()">Print</button>
+</div>
+<div class="wrap" id="app"></div>
+<footer>
+ Source: AMFI (amfiindia.com) — daily NAV file, scheme master (launch dates) and NAV history. Returns are point-to-point:
+ 1M / 6M / 1Y absolute, 3Y / 5Y annualised (CAGR), for the Growth option of the selected plan. Fund age is from the scheme's
+ launch date. Fund managers are compiled from AMC factsheets. Index funds and Fund of Funds are excluded. Not investment advice.
+</footer>
+<script>
+const COLORS={'Equity':'#1f5fbf','Debt':'#0f8a6a','Hybrid':'#b8650a','Solution Oriented':'#8e3fb0','Index Funds & ETFs':'#3b6e8f','Fund of Funds':'#a8325e','Close-Ended & Interval':'#6b6b6b','Other':'#999'};
+const LABEL={'Index Funds & ETFs':'ETFs'};
+const S={amc:'',q:'',plan:'d',newOnly:false,showMat:false,broad:null,sub:null,sort:null,dir:1};
+let D=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmtD=iso=>iso?new Date(iso+'T00:00:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):'—';
+const lbl=b=>LABEL[b]||b;
+const UP=new Set('HDFC NIFTY BSE ETF FOF IDCW PSU IT MNC SBI UTI DSP ICICI LIC HSBC ITI PGIM BNP SDL CRISIL MSCI FTSE ELSS FMP US NASDAQ REITS ESG PPFAS NJ JM II III IV V VI CPSE TATA'.split(' '));
+function tidy(n){const L=n.replace(/[^A-Za-z]/g,'');if(!L||L.replace(/[^A-Z]/g,'').length/L.length<.8)return n;
+ return n.split(' ').map(w=>{const c=w.replace(/[()\-,]/g,'');return UP.has(c.toUpperCase())||/\d/.test(c)?w:w.charAt(0)+w.slice(1).toLowerCase()}).join(' ')}
+function subRank(b,s){const o=(D.sub_order[b]||[]);const i=o.indexOf(s);return i<0?999:i}
+function pct(v){if(v==null)return '<span class="muted">—</span>';return `<span class="${v>=0?'pos':'neg'}">${v>0?'+':''}${v.toFixed(1)}%</span>`}
+function nav(s){const v=S.plan==='d'?(s.nav_d??s.nav):(s.nav_r??s.nav);return v==null?'—':v.toLocaleString('en-IN',{maximumFractionDigits:2,minimumFractionDigits:2})}
+function ret(s){return (S.plan==='d'?s.ret_d:s.ret_r)||{}}
+
+function filtered(){
+ const q=S.q.trim().toLowerCase();
+ return D.schemes.filter(s=>(!S.amc||s.amc===S.amc)&&(S.showMat||s.status==='active')&&(!S.newOnly||s.new)
+  &&(!S.broad||s.broad===S.broad)&&(!S.sub||s.sub===S.sub)
+  &&(!q||s.name.toLowerCase().includes(q)||(s.manager||'').toLowerCase().includes(q)||s.amc.toLowerCase().includes(q)));
+}
+
+function render(){
+ const app=$('app');const h=[];
+ const base=D.schemes.filter(s=>(!S.amc||s.amc===S.amc)&&s.status==='active');
+ const classes=D.broad_order.filter(b=>base.some(s=>s.broad===b));
+ if(!S.amc&&!S.q&&!S.newOnly){h.push(overview());h.push(nfoPanel());}
+ else{
+  const title=S.amc||(S.newOnly?'New schemes & NFOs':'Search results');
+  h.push(`<h2 style="font-size:22px;margin-top:18px">${esc(title)}</h2>`);
+  if(S.amc){
+   const mat=D.schemes.filter(s=>s.amc===S.amc&&s.status!=='active').length;
+   const withMgr=base.filter(s=>s.manager).length;
+   h.push(`<div class="kpis"><div class="kpi"><b>${base.length}</b><span>Active schemes (unique)</span></div>
+    <div class="kpi"><b>${classes.length}</b><span>Asset classes</span></div>
+    <div class="kpi"><b>${new Set(base.map(s=>s.sub)).size}</b><span>Sub-categories</span></div>
+    <div class="kpi"><b>${base.filter(s=>s.new).length}</b><span>Launched in last 4 months</span></div>
+    <div class="kpi"><b>${mat}</b><span>Matured / inactive</span></div>
+    <div class="kpi"><b>${withMgr}/${base.length}</b><span>With fund manager</span></div></div>`);
+   h.push('<h2>Level 1 — Asset class split <span class="muted small">(click to filter)</span></h2><div class="bars">');
+   const mx=Math.max(...classes.map(b=>base.filter(s=>s.broad===b).length));
+   classes.forEach(b=>{const n=base.filter(s=>s.broad===b).length;
+    h.push(`<div class="bar" data-broad="${esc(b)}" style="opacity:${S.broad&&S.broad!==b?.4:1}"><div class="lbl"><span class="dot" style="background:${COLORS[b]}"></span>${esc(lbl(b))}</div>
+    <div class="track"><div class="fill" style="width:${n/mx*100}%;background:${COLORS[b]}"></div></div><div class="num">${n} <span class="muted small">(${Math.round(n/base.length*100)}%)</span></div></div>`)});
+   h.push('</div><h2>Level 2 — Sub-categories <span class="muted small">(click to filter)</span></h2><div class="tree">');
+   classes.forEach(b=>{const subs={};base.filter(s=>s.broad===b).forEach(s=>subs[s.sub]=(subs[s.sub]||0)+1);
+    h.push(`<div class="node" style="border-color:${COLORS[b]}"><div class="hd" data-broad="${esc(b)}" style="background:${COLORS[b]}"><span>${esc(lbl(b))}</span><span>${base.filter(s=>s.broad===b).length}</span></div><ul>`);
+    Object.keys(subs).sort((a,c)=>subRank(b,a)-subRank(b,c)||a.localeCompare(c)).forEach(sb=>h.push(`<li data-broad="${esc(b)}" data-sub="${esc(sb)}" class="${S.sub===sb?'on':''}"><span>${esc(sb)}</span><b>${subs[sb]}</b></li>`));
+    h.push('</ul></div>')});
+   h.push('</div>');
+  }
+  h.push(classChips(classes));
+  h.push(fundTable());
+  if(S.newOnly)h.push(nfoPanel());
+ }
+ app.innerHTML=h.join('');
+}
+
+function classChips(classes){
+ const all=D.broad_order.filter(b=>D.schemes.some(s=>s.broad===b));
+ let h='<h2>Level 3 — Every scheme</h2><div class="chips noprint">';
+ h+=`<span class="chip ${!S.broad?'on':''}" data-broad="" style="border-color:#1d1d1f;${!S.broad?'background:#1d1d1f':''}">All classes</span>`;
+ all.forEach(b=>{const on=S.broad===b;h+=`<span class="chip ${on?'on':''}" data-broad="${esc(b)}" style="border-color:${COLORS[b]};${on?'background:'+COLORS[b]:'color:'+COLORS[b]}">${esc(lbl(b))}</span>`});
+ if(S.sub)h+=`<span class="chip on" data-sub="" style="background:#555;border-color:#555">${esc(S.sub)} ✕</span>`;
+ return h+'</div>';
+}
+
+const COLS=[['name','Scheme'],['manager','Fund manager'],['age','Age (yrs)','r'],['nav','NAV ₹','r'],...['1M','6M','1Y','3Y','5Y'].map(p=>[p,p+(p.endsWith('Y')&&p!=='1Y'?' CAGR':''),'r'])];
+function sortVal(s,k){if(k==='name')return s.name.toLowerCase();if(k==='manager')return (s.manager||'~').toLowerCase();if(k==='age')return s.age??-1;
+ if(k==='nav')return (S.plan==='d'?(s.nav_d??s.nav):(s.nav_r??s.nav))??-1e9;const v=ret(s)[k];return v==null?-1e9:v}
+function fundTable(){
+ const rows=filtered();
+ if(!rows.length)return '<div class="empty">No schemes match.</div>';
+ const showAmc=!S.amc;
+ let h=(S.sort?'<div class="small muted noprint" style="margin:-4px 0 6px">Sorted by '+esc(S.sort)+' within each asset class · <a href="#" data-sort="__clear">back to sub-category view</a></div>':'')+'<table><thead><tr><th>#</th>'+COLS.map(([k,t,c])=>`<th class="${c||''}" data-sort="${k}">${t}${S.sort===k?(S.dir>0?' ▲':' ▼'):''}</th>`).join('')+'</tr></thead><tbody>';
+ const byB={};rows.forEach(s=>(byB[s.broad]=byB[s.broad]||[]).push(s));
+ let n=0;
+ D.broad_order.filter(b=>byB[b]).forEach(b=>{
+  h+=`<tr class="grp"><td colspan="${COLS.length+1}" style="background:${COLORS[b]}">${esc(lbl(b))} — ${byB[b].length} schemes</td></tr>`;
+  // Sorted view ranks the whole asset class together; default view groups by sub-category.
+  const bySub={};byB[b].forEach(s=>{const k=S.sort?'':s.sub;(bySub[k]=bySub[k]||[]).push(s)});
+  Object.keys(bySub).sort((a,c)=>subRank(b,a)-subRank(b,c)||a.localeCompare(c)).forEach(sb=>{
+   if(sb)h+=`<tr class="sub"><td colspan="${COLS.length+1}">${esc(sb)} · ${bySub[sb].length}</td></tr>`;
+   const list=bySub[sb].slice().sort((x,y)=>{if(!S.sort)return x.name.toLowerCase()<y.name.toLowerCase()?-1:1;const a=sortVal(x,S.sort),c=sortVal(y,S.sort);return (a<c?-1:a>c?1:0)*S.dir*(typeof a==='number'?-1:1)});
+   list.forEach(s=>{n++;const r=ret(s);
+    h+=`<tr><td class="n">${n}</td><td>${esc(tidy(s.name))}${s.new?'<span class="tag new">NEW</span>':''}${s.status!=='active'?`<span class="tag mat">Matured · last NAV ${fmtD(s.last)}</span>`:''}
+    ${showAmc?`<div class="amc">${esc(s.amc)}</div>`:''}${S.sort?`<div class="amc">${esc(s.sub)}</div>`:''}<div class="amc">${esc(s.plans.length?s.plans.join(' + '):'Single plan')} · ${esc(s.options.join(' + ')||'—')}</div></td>
+    <td class="mgr">${s.manager?esc(s.manager):'<span class="muted">—</span>'}</td>
+    <td class="num">${s.age!=null?s.age.toFixed(1):'—'}<div class="amc">${fmtD(s.launch)}</div></td><td class="num">${nav(s)}</td>
+    ${['1M','6M','1Y','3Y','5Y'].map(p=>`<td class="num">${pct(r[p])}</td>`).join('')}</tr>`})});
+ });
+ return h+'</tbody></table>';
+}
+
+function overview(){
+ const act=D.schemes.filter(s=>s.status==='active');
+ const classes=D.broad_order.filter(b=>act.some(s=>s.broad===b));
+ const recent=new Date(D.nav_date);recent.setFullYear(recent.getFullYear()-1);
+ let h=`<div class="kpis"><div class="kpi"><b>${D.amcs.length}</b><span>AMCs</span></div><div class="kpi"><b>${act.length.toLocaleString('en-IN')}</b><span>Active schemes (unique)</span></div>
+ <div class="kpi"><b>${act.filter(s=>s.new).length}</b><span>Launched in last 4 months</span></div><div class="kpi"><b>${D.nfos.length}</b><span>NFOs announced, no NAV yet</span></div>
+ <div class="kpi"><b>${D.manager_coverage}</b><span>Schemes with fund manager</span></div></div>
+ <div class="note">Each scheme is counted once — Direct/Regular plans and Growth/IDCW options are merged. ${esc(D.excluded)} Pick an AMC above or click a row to open its chart.</div>
+ <h2>All AMCs × asset class</h2><table class="ov"><thead><tr><th>AMC</th>${classes.map(b=>`<th><span class="dot" style="background:${COLORS[b]}"></span>${esc(lbl(b))}</th>`).join('')}<th>Total</th><th>Matured</th></tr></thead><tbody>`;
+ const tot={};let ta=0,tm=0;
+ D.amcs.forEach(a=>{const ss=D.schemes.filter(s=>s.amc===a);const c={};ss.filter(s=>s.status==='active').forEach(s=>c[s.broad]=(c[s.broad]||0)+1);
+  const na=Object.values(c).reduce((x,y)=>x+y,0),nm=ss.length-na;ta+=na;tm+=nm;classes.forEach(b=>tot[b]=(tot[b]||0)+(c[b]||0));
+  const isNew=D.amc_since[a]&&new Date(D.amc_since[a])>recent;
+  h+=`<tr data-amc="${esc(a)}"><td>${esc(a.replace(/ Mutual Fund$/i,''))}${isNew?'<span class="tag new">NEW AMC</span>':''}</td>${classes.map(b=>c[b]?`<td>${c[b]}</td>`:'<td class="z">–</td>').join('')}<td><b>${na}</b></td><td>${nm||'<span class="z">–</span>'}</td></tr>`});
+ return h+`</tbody><tfoot><tr><td>All AMCs</td>${classes.map(b=>`<td>${tot[b]}</td>`).join('')}<td>${ta}</td><td>${tm}</td></tr></tfoot></table>`;
+}
+
+function nfoPanel(){
+ const list=D.nfos.filter(n=>!S.amc||n.amc===S.amc);
+ if(!list.length)return '';
+ return `<h2>NFOs announced — no NAV yet (${list.length})</h2><div class="nfo">`+list.map(n=>`<div><b>${esc(tidy(n.name))}</b><div class="amc">${esc(n.amc)} · ${esc(lbl(n.broad))} › ${esc(n.sub)}</div>
+ <div class="small">Opens ${fmtD(n.launch)}${n.closure&&n.closure!==n.launch?' · closes '+fmtD(n.closure):''}</div></div>`).join('')+'</div>';
+}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-broad],[data-sub],[data-sort],[data-amc],#plan button');if(!t)return;
+ if(t.matches('#plan button')){S.plan=t.dataset.v;document.querySelectorAll('#plan button').forEach(b=>b.classList.toggle('on',b===t));}
+ else if(t.dataset.amc!==undefined){S.amc=t.dataset.amc;$('amc').value=S.amc;S.broad=S.sub=null;scrollTo(0,0);}
+ else if(t.dataset.sort==='__clear'){e.preventDefault();S.sort=null;S.dir=1;}
+ else if(t.dataset.sort){S.dir=S.sort===t.dataset.sort?-S.dir:1;S.sort=t.dataset.sort;}
+ else if(t.dataset.sub!==undefined&&t.dataset.broad===undefined){S.sub=null;}
+ else{const b=t.dataset.broad||null,sb=t.dataset.sub||null;
+  if(sb){S.sub=S.sub===sb?null:sb;S.broad=S.sub?b:null;}else{S.broad=S.broad===b?null:b;S.sub=null;}}
+ save();render();
+});
+['q','newOnly','showMat','amc'].forEach(id=>$(id).addEventListener(id==='q'?'input':'change',e=>{
+ S[id]=e.target.type==='checkbox'?e.target.checked:e.target.value;if(id==='amc'){S.broad=S.sub=null;}save();render();}));
+function save(){const p=new URLSearchParams();if(S.amc)p.set('amc',S.amc);if(S.plan!=='d')p.set('plan','r');history.replaceState(null,'',p.toString()?'?'+p:location.pathname)}
+
+fetch('data.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;
+ $('meta').textContent=`NAVs as on ${fmtD(d.nav_date)} · data refreshed ${d.updated} · ${d.amcs.length} AMCs · source: AMFI`;
+ $('amc').innerHTML='<option value="">All AMCs — overview</option>'+d.amcs.map(a=>`<option>${esc(a)}</option>`).join('');
+ const p=new URLSearchParams(location.search);if(p.get('amc')&&d.amcs.includes(p.get('amc'))){S.amc=p.get('amc');$('amc').value=S.amc}
+ if(p.get('plan')==='r'){S.plan='r';document.querySelectorAll('#plan button').forEach(b=>b.classList.toggle('on',b.dataset.v==='r'))}
+ render();
+}).catch(e=>{$('app').innerHTML='<div class="empty">Could not load data.json — '+esc(e)+'</div>'});
+</script>
+</body>
+</html>

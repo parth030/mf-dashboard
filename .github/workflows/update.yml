@@ -1,0 +1,38 @@
+name: Daily NAV update
+
+on:
+  schedule:
+    # AMFI publishes the day's NAVs in the evening (IST). Run at 11:15 PM IST, with a 7:00 AM IST retry.
+    - cron: "45 17 * * *"
+    - cron: "30 1 * * *"
+  workflow_dispatch: {}   # "Run workflow" button for a manual refresh
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nav-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build data from AMFI
+        run: python pipeline/build_data.py
+      - name: Commit if changed
+        run: |
+          git config user.name "nav-bot"
+          git config user.email "nav-bot@users.noreply.github.com"
+          git add docs/data.json
+          if git diff --cached --quiet; then
+            echo "No change in data"
+          else
+            git commit -m "NAV update $(date -u +'%Y-%m-%d %H:%M UTC')"
+            git push
+          fi
