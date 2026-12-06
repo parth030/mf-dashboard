@@ -37,7 +37,7 @@ aum nav month monthly cap large mid small flexi multi value focused tax saver el
 duration short long medium term ultra low credit risk corporate bond banking psu arbitrage savings dynamic balanced
 advantage allocation conservative aggressive solution retirement children children's quant quantitative indicators
 average maturity yield annualised category type minimum additional purchase exit load expense ratio january february
-march april may june july august september october november december last first next previous since""".split())
+march april may june july august september october november december last first next previous since structure nil load entry exit details research head chief officer president executive vice senior""".split())
 
 
 def clean_name(n):
@@ -77,6 +77,10 @@ PATTERNS = [
                HON + r'(' + NAME + r')\s+' + I(r'(?:is|are|:)')),
     # "The scheme is currently managed by X and Y."
     re.compile(I(r'currently\s+managed\s+by\s+') + r'(' + NAMES + r')'),
+    # PPFAS: "Mr. Rajeev Thakkar: Chief Investment Officer ... Total Experience" / "Mr. X - Executive Vice President & Fund Manager"
+    re.compile(HON + r'(' + NAME + r')\s*[:\-–]\s*' + I(r'(?:Chief|Executive|Senior|Vice|Fund Manager|Head|Assistant|Co-?Fund)')),
+    # SBI table: "Name of Fund Managers Total Experience Managing Since Mr. Dinesh Balachandran 24 years May-2018"
+    re.compile(HON + r'(' + NAME + r')\s+\d{1,2}\s*' + I(r'(?:years|yrs)')),
     # "Akhil Kalluri (effective September 8, 2022)" / "Rohan Maru (w.e.f. ...)"
     re.compile(r'(?<![A-Za-z])(' + NAME + r')\s*\(\s*' + I(r'(?:effective|w\.?\s?e\.?\s?f)')),
 ]
@@ -84,6 +88,8 @@ OVERSEAS = [
     re.compile(I(r'overseas[^.]{0,80}?(?:managed by|manager[^.]{0,20}?:?)\s*') + r'(?:' + HON + r')?(' + NAME + r')'),
     # "Ms. Krishnaa N (for Foreign Securities)" / "(Overseas Investments)"
     re.compile(r'(' + NAME + r')\s*\(\s*' + I(r'(?:for\s+)?(?:foreign|overseas|international)')),
+    # "Mr. Raunak Onkar: Fund Manager Dedicated for Overseas Securities"
+    re.compile(r'(' + NAME + r')\s*[:\-–]\s*' + I(r'Fund Manager\s+dedicated\s+for\s+(?:overseas|foreign)')),
 ]
 
 
@@ -96,6 +102,11 @@ def page_names(text):
             for n in split_names(m.group(1)):
                 names.setdefault(n.lower(), n)
     overseas = {(clean_name(m.group(1)) or '').lower() for pat in OVERSEAS for m in pat.finditer(flat)}
+    # "Ms. Ritika Behera (w.e.f. ...) & Mr. Gaurav Satra (...) will be managing for Equity overseas investment portion"
+    for m in re.finditer(r'((?:' + HON + r')?' + NAME + r'(?:\s*\([^)]{0,40}\))?(?:\s*' + SEP + r'\s*(?:' + HON + r')?' +
+                         NAME + r'(?:\s*\([^)]{0,40}\))?)*)\s+' +
+                         I(r'(?:will be managing|has been designated|have been designated)[^.]{0,90}?overseas'), flat):
+        for n in split_names(re.sub(r'\([^)]*\)', '', m.group(1))): overseas.add(n.lower())
     return list(names.values()), overseas
 
 
@@ -163,6 +174,8 @@ def match_scheme(text, keys):
     """Scheme named near the top of the page; else the scheme named most often on the page (2+ times)."""
     body = ' ' + norm_key(re.sub(r'\s+', ' ', text)) + ' '
     head = body[:1500]
+    # snapshot / comparison pages list many schemes side by side: names there can't be tied to one scheme
+    if len({s for k, s in keys.items() if ' ' + k + ' ' in body[:600]}) >= 3: return None
     best = None
     for k, s in keys.items():
         i = head.find(' ' + k + ' ')
@@ -189,6 +202,7 @@ def main():
     keys = scheme_keys(amc, schemes)
     STOP.update(w.lower() for w in re.findall(r'[A-Za-z]+', amc))   # brand words are never a name ("Invesco India")
     found, overseas, blocks = defaultdict(OrderedDict), defaultdict(set), defaultdict(OrderedDict)
+    pages_of = defaultdict(list)
     for pdf in pdfs:
         for page in pypdf.PdfReader(pdf).pages:
             t = page.extract_text(extraction_mode=mode) or ''
@@ -202,7 +216,14 @@ def main():
             if not s: continue
             names, ovs = page_names(t)
             overseas[s] |= ovs
-            for n in names: found[s].setdefault(n.lower(), n)
+            if names: pages_of[s].append(names)
+    # A scheme often matches several pages (its own page, snapshot tables, performance annexures). Its own
+    # page names the fewest people, so use the smallest list (plus any other list of the same size).
+    for s, lists in pages_of.items():
+        k = min(len(l) for l in lists)
+        for l in lists:
+            if len(l) == k:
+                for n in l: found[s].setdefault(n.lower(), n)
     for s, names in blocks.items():   # annexure blocks fill in schemes whose own page gave no names
         if not found.get(s): found[s] = names
     for s in found:   # drop people who only look after the scheme's overseas investments
@@ -213,8 +234,10 @@ def main():
         with open(CSV, encoding='utf-8') as f:
             rows = [r for r in csv.DictReader(f) if r['amc'] != amc]
     # 6+ names almost always means the page mixed several schemes together: better blank than wrong
-    crowded_out = sorted(s for s, v in found.items() if len(v) >= 6)
-    got = {s: ', '.join(v.values()) for s, v in found.items() if 0 < len(v) < 6}
+    # (--max N raises the limit for AMCs where one team really does run every scheme, e.g. PPFAS)
+    cap = next((int(a.split('=')[1]) for a in sys.argv if a.startswith('--max=')), 5)
+    crowded_out = sorted(s for s, v in found.items() if len(v) > cap)
+    got = {s: ', '.join(v.values()) for s, v in found.items() if 0 < len(v) <= cap}
     for s, m in sorted(got.items()):
         rows.append(dict(amc=amc, scheme=s, managers=m, source=f'{amc} factsheet', as_of=as_of))
     if not dry:
